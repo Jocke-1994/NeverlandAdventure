@@ -361,3 +361,12 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Standard nivå 1 (G2): hemligheter, byggfiler och databaser
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.db
+*.sqlite
+*.sqlite3

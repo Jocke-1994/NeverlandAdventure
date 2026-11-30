@@ -1,0 +1,7 @@
+# Kollar beroenden varje vecka (standard nivå 1, G5).
+version: 2
+updates:
+  - package-ecosystem: "nuget"
+    directory: "/"
+    schedule:
+      interval: "weekly"
