@@ -370,3 +370,6 @@ FodyWeavers.xsd
 *.db
 *.sqlite
 *.sqlite3
+
+# Lokala körinställningar (kan innehålla hemligheter)
+Properties/launchSettings.json
