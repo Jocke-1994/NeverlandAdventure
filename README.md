@@ -1,31 +1,60 @@
-Neverland Adventure 🏴‍☠️
-- Neverland Adventure är ett textbaserat äventyrsspel (eller RPG) utvecklat i C# och .NET. Projektet fokuserar på att tillämpa objektorienterade principer, logikhantering och ren kod för att skapa en engagerande användarupplevelse direkt i konsolen.
+# Neverland Adventure
 
-🚀 Översikt
-- Spelet tar spelaren till Neverland där utforskning, interaktion och beslutsfattande står i centrum. Syftet med projektet har varit att bygga en robust och skalbar arkitektur för ett konsolbaserat spel, med fokus på tydlig separation av logik och data.
+**A text-based survival game in the console, written in C#.**
 
-🛠 Tekniska Funktioner & Arkitektur
-- I detta projekt har jag lagt stor vikt vid följande tekniska aspekter:
-- Objektorienterad Programmering (OOP): Användning av klasser, arv och inkapsling för att hantera spelobjekt (t.ex. spelare, föremål, fiender).
-- Tillståndshantering: Logik för att hålla koll på spelarens framsteg, inventory och nuvarande position i spelvärlden.
-- Input-validering: Säker hantering av användarinmatning för att förhindra krascher och säkerställa en smidig användarresa.
-- Clean Code: Fokus på läsbarhet, tydlig namngivning och små, fokuserade metoder.
-- Logikseparering: Strukturering av koden för att separera spelregler från användargränssnittet (Console UI).
+You have been forced out of your village. With your family and a couple of dozen followers you stop in a forest clearing by a river, and there you have to build a new settlement, or go under. Each day you take on missions, gather resources and strengthen your defences. Each night something can go wrong.
 
-💻 Installation och Körning
-- För att köra projektet lokalt behöver du ha .NET SDK installerat.
+The game text is in Swedish.
 
-Klona repot:
--Bash
-- git clone https://github.com/Jocke-1994/NeverlandAdventure.git
-- Gå in i projektmappen:
-- Bash
-- cd NeverlandAdventure
-- Bygg och kör applikationen:
-- dotnet run
+## How it plays
 
-📖 Lärdomar
-- Under utvecklingen av Neverland Adventure har jag fördjupat mina kunskaper inom:
-- Strukturering av större logikflöden i C#.
-- Hantering av samlingar (Listor/Dictionaries) för att lagra speldata dynamiskt.
-- Felsökning och refactoring för att förbättra kodkvaliteten över tid.
+1. **Start of the day.** Pick a mission, such as gathering food and firewood.
+2. **Gather.** Collect resources, each with its own daily limit. What you gather counts towards the active mission.
+3. **Convert.** Turn resources into something better, for example 2 wood + 2 stone into +1 defence.
+4. **Evening.** The day ends and a random night event can hit the settlement: bandits, a bear, a wolf attack or damaged supplies.
+
+The story, the characters' lines and the events are written in text files, so new content can be added without touching the code.
+
+## Features
+
+- **Day and night cycle** with missions, resources and defence.
+- **Random night events** built on a shared base class, with the event text parsed from files.
+- **Characters** such as a hunter, an animal keeper and a healer, each with dialogue for different crises.
+- **Start menu** where you can log in, register or play without an account. Accounts are kept in memory for now.
+- **Intro story** that plays the first time you start the game.
+
+## Tech
+
+| Part | Technology |
+|:---|:---|
+| **Language** | C#, .NET 9 |
+| **App** | Console application |
+| **CI** | GitHub Actions, with Dependabot updates merged automatically when CI is green |
+
+## Run locally
+
+You need the .NET 9 SDK.
+
+```bash
+git clone https://github.com/Jocke-1994/NeverlandAdventure.git
+cd NeverlandAdventure
+dotnet run
+```
+
+## Structure
+
+```
+NeverlandAdventure/
+├── Program.cs, MainGame.cs   start and the main game loop
+├── Menus/                    start menu, in-game menu, gather, convert, missions
+├── Events/                   night events, event manager and text parser
+├── Missions/                 missions and mission manager
+├── Resources/                resources with daily limits
+├── Player/, Game/            player data and game state
+├── Characters/               dialogue per character, as text files
+└── BackgroundStory/          intro story and character descriptions
+```
+
+## What I practised
+
+Object-oriented design with inheritance for events, separating game rules from the console UI, keeping game content in data files instead of code, and validating user input so the game doesn't crash.
