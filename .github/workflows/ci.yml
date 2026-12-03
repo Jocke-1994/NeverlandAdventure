@@ -1,31 +1,98 @@
 name: CI
 
-# Körs på varje PR mot main och efter varje merge. Inget paths-filter,
-# så checken "CI klar" rapporterar alltid och ingen PR fastnar.
+# Standardpaketets CI-mall. Körs på varje PR mot main och efter varje merge.
+# Rulesetet "Skydda main" kräver att grindjobbet "CI klar" är grönt.
+#
+# ANPASSA PER REPO (sök på "ANPASSA"):
+#   - Ta bort jobbet "dotnet" eller "node" om repot inte har den delen.
+#   - Sätt sökvägarna nedan (DOTNET_PROJEKT / NODE_MAPP).
+#   - Höj TACKNINGSGOLV när testerna finns (0 = rapportera bara, stoppa inte).
+#
+# Inget paths-filter på workflow-nivå, så "CI klar" rapporterar alltid och
+# ingen PR fastnar i väntan på en check som aldrig körs.
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+env:
+  # ANPASSA: .sln eller .csproj som ska byggas och testas.
+  DOTNET_PROJEKT: "NeverlandAdventure.csproj"
+  # ANPASSA: lägsta tillåtna radtäckning i procent. 0 = bara rapport.
+  TACKNINGSGOLV: "0"
+
 jobs:
-  build:
-    name: Build
+  # ---------------------------------------------------------------- .NET
+  dotnet:
+    name: .NET
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "9.0.x"
-      - name: Build
-        run: dotnet build NeverlandAdventure.csproj --configuration Release
 
-  # Grinden. Det är den här checken rulesetet "Skydda main" kräver.
-  # if: always() = kör alltid, även om ett jobb ovan failade. Annars skulle
-  # grinden hoppas över och en överhoppad check släppa igenom trasig kod.
+      - name: Restore
+        run: dotnet restore "$DOTNET_PROJEKT"
+
+      - name: Formatering (dotnet format)
+        run: dotnet format "$DOTNET_PROJEKT" --verify-no-changes --no-restore
+
+      - name: Bygg (varningar syns, stoppar inte)
+        run: dotnet build "$DOTNET_PROJEKT" --configuration Release --no-restore
+
+      - name: Tester med täckning
+        run: |
+          dotnet test "$DOTNET_PROJEKT" --configuration Release --no-build \
+            --collect:"XPlat Code Coverage" --results-directory ./testresultat
+
+      - name: Täckningsgolv
+        run: |
+          filer=$(find ./testresultat -name 'coverage.cobertura.xml' 2>/dev/null || true)
+          if [ -z "$filer" ]; then
+            echo "Inga tester med täckning hittades."
+            if [ "$TACKNINGSGOLV" != "0" ]; then echo "Golvet är $TACKNINGSGOLV % men tester saknas."; exit 1; fi
+            exit 0
+          fi
+          python3 - "$TACKNINGSGOLV" $filer <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          golv = float(sys.argv[1]); tackta = giltiga = 0
+          for f in sys.argv[2:]:
+              r = ET.parse(f).getroot()
+              tackta += int(r.get("lines-covered", 0)); giltiga += int(r.get("lines-valid", 0))
+          proc = 100 * tackta / giltiga if giltiga else 0
+          print(f"Radtäckning: {proc:.1f} % (golv {golv:.0f} %)")
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a") as s:
+              s.write(f"### .NET-täckning: {proc:.1f} % (golv {golv:.0f} %)\n")
+          sys.exit(1 if proc < golv else 0)
+          PY
+
+  # ---------------------------------------------------------------- Hemligheter
+  # Letar efter nycklar och lösenord i alla commits i PR:en. Fungerar även i
+  # privata repon på GitHub Free, där GitHubs egen secret scanning saknas.
+  hemligheter:
+    name: Hemligheter (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ---------------------------------------------------------------- Grinden
+  # Det är den här checken rulesetet kräver. if: always() = kör alltid, även
+  # om ett jobb ovan failade. Annars hoppas grinden över, och en överhoppad
+  # check släpper igenom trasig kod.
   klar:
     name: CI klar
-    needs: [build]
+    needs: [dotnet, hemligheter]
     if: always()
     runs-on: ubuntu-latest
     steps:

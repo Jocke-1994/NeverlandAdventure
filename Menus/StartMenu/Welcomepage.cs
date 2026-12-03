@@ -46,7 +46,7 @@ namespace NeverlandAdventure.StartMenu
                         {
                             MainGame game = new MainGame();
                             game.Start();
-                        }                      
+                        }
                         break;
                     case "4":
                         Console.WriteLine("\nTack för att du spelade Neverland Adventure!");
@@ -67,7 +67,7 @@ namespace NeverlandAdventure.StartMenu
                 }
             }
             // Här kan du lägga till logik för att verifiera användarnamn och lösenord
-            
+
         }
     }
 }
