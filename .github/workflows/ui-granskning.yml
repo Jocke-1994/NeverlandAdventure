@@ -1,0 +1,55 @@
+name: UI-granskning
+
+# Standard A4 + A6: PR:er som rör UI-filer får etiketten "ui-granskning" och
+# stoppas tills Joakim har tittat. Allt annat går rakt igenom.
+#
+# Så godkänner du en UI-PR: lägg till etiketten "ui-ok" på PR:en.
+# En ny push efter det tar bort "ui-ok" igen, så nya UI-ändringar granskas också.
+#
+# Vilka filer som räknas som UI står i .github/labeler.yml (ANPASSA per repo).
+# Rulesetet ska kräva checken "UI klar".
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ui-granskning-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: UI klar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sätt etikett om UI-filer ändrats
+        uses: actions/labeler@v5
+        with:
+          sync-labels: true
+
+      - name: Ny push → ta bort tidigare godkännande
+        if: github.event.action == 'synchronize'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label ui-ok 2>/dev/null || true
+
+      - name: Kräver PR:en granskning?
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Läs etiketterna på nytt: händelsens data är från innan labeler körde.
+          etiketter=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')
+          echo "Etiketter: $etiketter"
+          if grep -qx 'ui-granskning' <<<"$etiketter" && ! grep -qx 'ui-ok' <<<"$etiketter"; then
+            echo "::error::PR:en ändrar UI. Titta på den och sätt etiketten 'ui-ok' för att släppa igenom."
+            echo "### 👀 UI-ändring – väntar på etiketten \`ui-ok\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Ingen UI-granskning behövs (eller redan godkänd)."

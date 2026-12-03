@@ -1,0 +1,22 @@
+# Vilka filer räknas som UI? Används av workflowen ui-granskning.yml.
+# ANPASSA per repo: ta bort rader som inte finns, lägg till egna mappar.
+# Allt som INTE matchar här kan mergas automatiskt när CI är grön.
+
+ui-granskning:
+  - changed-files:
+      - any-glob-to-any-file:
+          # React / webb
+          - "**/*.tsx"
+          - "**/*.jsx"
+          - "**/*.css"
+          - "**/*.scss"
+          - "**/*.html"
+          - "**/public/**"
+          - "**/assets/**"
+          # Blazor / ASP.NET
+          - "**/*.razor"
+          - "**/*.cshtml"
+          - "**/wwwroot/**"
+          # Konsolspel: texter och menyer som spelaren ser (exempel)
+          - "Menus/**"
+          - "Textfiler/**"
