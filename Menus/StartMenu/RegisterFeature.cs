@@ -80,7 +80,7 @@ namespace NeverlandAdventure.StartMenu
                 Console.WriteLine("Lösenordet är svagt. Använd minst 8 tecken med stora och små bokstäver, siffror och specialtecken.");
             }
             return isStrong;
-        
+
         }
         // Hjälpmetod för att läsa lösenord med '*' i konsolen
         public static string HidePassword()
